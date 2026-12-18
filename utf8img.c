@@ -38,18 +38,18 @@ static void die(const char *fmt, ...) {
 
 static void usage(FILE *out) {
     fprintf(out,
-            "Usage : utf8img IMAGE [options]\n"
+            "Usage: utf8img IMAGE [options]\n"
             "\n"
-            "Affiche IMAGE (jpg, jpeg, png, webp, gif, bmp...) dans le terminal.\n"
+            "Render IMAGE (jpg, jpeg, png, webp, gif, bmp...) in the terminal.\n"
             "\n"
-            "Options :\n"
-            "  -w, --width N   largeur maximale en colonnes\n"
-            "      --no-color  rendu en caractères ASCII (sans couleurs)\n"
-            "      --braille   rendu N&B haute lisibilité en Braille (2x4, Floyd-Steinberg)\n"
-            "      --invert    inverse la polarité du rendu Braille\n"
-            "  -h, --help      affiche cette aide\n"
+            "Options:\n"
+            "  -w, --width N   maximum width in columns\n"
+            "      --no-color  render as ASCII characters (no colors)\n"
+            "      --braille   high-contrast B&W Braille rendering (2x4, Floyd-Steinberg)\n"
+            "      --invert    invert Braille rendering polarity\n"
+            "  -h, --help      show this help\n"
             "\n"
-            "Exemple : utf8img photo.jpg -w 120\n");
+            "Example: utf8img photo.jpg -w 120\n");
 }
 
 static void terminal_size(int *cols, int *rows) {
@@ -78,7 +78,7 @@ static void buf_reserve(Buf *b, size_t extra) {
     while (cap < b->len + extra) cap *= 2;
     char *data = realloc(b->data, cap);
     if (!data) {
-        fputs("utf8img: mémoire insuffisante\n", stderr);
+        fputs("utf8img: out of memory\n", stderr);
         exit(1);
     }
     b->data = data;
@@ -204,7 +204,7 @@ static unsigned char *webp_via_converter(const char *path, int *w, int *h,
                                          char *err, size_t errlen) {
     char tmpdir[] = "/tmp/utf8img-XXXXXX";
     if (!mkdtemp(tmpdir)) {
-        snprintf(err, errlen, "dossier temporaire : %s", strerror(errno));
+        snprintf(err, errlen, "temporary directory: %s", strerror(errno));
         return NULL;
     }
     char out[512];
@@ -271,7 +271,7 @@ static Image load_image(const char *path, char *err, size_t errlen) {
         if (!rgba) rgba = webp_via_converter(path, &w, &h, err, errlen);
         if (!rgba) {
             if (!err[0])
-                snprintf(err, errlen, "décodage WebP impossible");
+                snprintf(err, errlen, "failed to decode WebP");
             return img;
         }
     }
@@ -279,7 +279,7 @@ static Image load_image(const char *path, char *err, size_t errlen) {
     img.rgb = malloc((size_t)w * (size_t)h * 3);
     if (!img.rgb) {
         free(rgba);
-        snprintf(err, errlen, "mémoire insuffisante (%dx%d)", w, h);
+        snprintf(err, errlen, "out of memory (%dx%d)", w, h);
         return img;
     }
 
@@ -505,7 +505,7 @@ int main(int argc, char **argv) {
             }
             width = atoi(argv[++i]);
             if (width <= 0) {
-                die("largeur invalide : %s", argv[i]);
+                die("invalid width: %s", argv[i]);
                 return 2;
             }
         } else if (!strcmp(argv[i], "--no-color")) {
@@ -518,7 +518,7 @@ int main(int argc, char **argv) {
             usage(stdout);
             return 0;
         } else if (argv[i][0] == '-' && argv[i][1] != '\0') {
-            die("option inconnue : %s", argv[i]);
+            die("unknown option: %s", argv[i]);
             usage(stderr);
             return 2;
         } else if (!path) {
@@ -571,7 +571,7 @@ int main(int argc, char **argv) {
     int pixel_h = color ? rows * 2 : rows;
     unsigned char *px = malloc((size_t)cols * (size_t)pixel_h * 3);
     if (!px) {
-        die("mémoire insuffisante");
+        die("out of memory");
         free(img.rgb);
         return 1;
     }
